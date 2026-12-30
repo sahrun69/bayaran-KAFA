@@ -65,7 +65,7 @@ function ejaan(n) {
 }
 const perkataan = s => 'Ringgit Malaysia ' + (ejaan(Math.floor(s / 100)) || 'kosong') + (s % 100 ? ' dan ' + ejaan(s % 100) + ' sen' : '') + ' sahaja';
 
-const logo = ['https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhHaUQ1687S9-r7CA6EU4IQWuAiqgBKRVGy7Qlrs1SNB2FB44-PbWPE_MGmlMHG219C2rBC7lvz6uqY2BasRY0SOgcQvRO8J53YQut-5DcjbDShVhpXMyfvcc9aPtolRoVg-f8nJ1aTmdCxBE2VLmR3Dq6PAgNfI0BEprgyPx1aC5svI7lFB2nY2Gr_wsk/s1836/Jakim%20Kafa%20Logo%20Vector.svg%20.png', 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGNbVhnHjlDU4I_EVTo_v6Ti7XAhbtLWn1YDvIDjgeFgW1-ieZwlY-PKaNjIinMBKqc1EKZhaLDKp-nzjwaaWvWQo8MkEPjQ_pr5M23eeaab9wjVHkQFUa9WhXIOEQ0xK66oYm4Pb750cIgyqojZF274taEL-ZQMiO0ivjE2e5HDqtQZFithJ8pEh4hko/s123/Sekolah_Kebangsaan_Sungai_Petai,_Kelantan.jpeg'].map(src => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => lukis(); i.src = src; return i; });
+const logo = ['https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhHaUQ1687S9-r7CA6EU4IQWuAiqgBKRVGy7Qlrs1SNB2FB44-PbWPE_MGmlMHG219C2rBC7lvz6uqY2BasRY0SOgcQvRO8J53YQut-5DcjbDShVhpXMyfvcc9aPtolRoVg-f8nJ1aTmdCxBE2VLmR3Dq6PAgNfI0BEprgyPx1aC5svI7lFB2nY2Gr_wsk/s1836/Jakim%20Kafa%20Logo%20Vector.svg%20.png'].map(src => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => lukis(); i.src = src; return i; });
 const kanvas = document.createElement('canvas');
 kanvas.width = 874; kanvas.height = 1240;
 
@@ -89,14 +89,8 @@ function lukis() {
   const baris = (a, b, y) => { tulisan(a, 48, y, 21, false, 'left', kelabu, 250); tulisan(b || '-', 752, y, 22, true, 'right', '#111827', 430); };
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#1e3a8a'; c.fillRect(0, 0, W, 150);
-  logo.forEach((g, i) => {
-    if (!g.complete || !g.naturalWidth) return;
-    const x = i ? 676 : 28, s = Math.min(82 / g.naturalWidth, 82 / g.naturalHeight), w = g.naturalWidth * s, h = g.naturalHeight * s;
-    c.fillStyle = '#fff'; c.fillRect(x, 27, 96, 96);
-    c.drawImage(g, x + 48 - w / 2, 75 - h / 2, w, h);
-  });
-  tulisan(r.sekolah, 400, 70, 27, true, 'center', '#fff', 520);
-  tulisan(r.alamat, 400, 104, 18, false, 'center', '#dbeafe', 520);
+  tulisan(r.sekolah, 400, 70, 27, true, 'center', '#fff', 720);
+  tulisan(r.alamat, 400, 104, 18, false, 'center', '#dbeafe', 720);
 
   const [status, warna] = r.dibatalkan ? ['Resit dibatalkan', '#b91c1c'] : r.no ? ['Bayaran diterima', '#15803d'] : ['Draf, belum disimpan', '#b45309'];
   c.fillStyle = warna; c.beginPath(); c.arc(400, 215, 38, 0, 7); c.fill();
@@ -132,6 +126,13 @@ function lukis() {
   garis(y + 184);
   tulisan('Ini ialah resit cetakan komputer. Tandatangan tidak diperlukan.', 400, y + 225, 17, false, 'center', kelabu);
   tulisan('Sila simpan resit ini sebagai bukti bayaran.', 400, y + 252, 17, false, 'center', kelabu);
+  const g = logo[0];
+  if (g.complete && g.naturalWidth) {
+    const k = Math.min(520 / g.naturalWidth, 520 / g.naturalHeight), w = g.naturalWidth * k, h = g.naturalHeight * k;
+    c.globalAlpha = 0.1;
+    c.drawImage(g, 400 - w / 2, (H - h) / 2, w, h);
+    c.globalAlpha = 1;
+  }
   try {
     $('gambar').src = kanvas.toDataURL('image/png');
     fail = null;

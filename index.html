@@ -35,7 +35,7 @@ td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 <button id="imej">🖼️ Simpan imej</button>
 <button id="wasap">💬 WhatsApp</button></div><div id="mesej" role="status"></div></div>
 <img id="gambar" alt="Pratonton resit">
-<div class="kad"><b>📚 Rekod resit</b><label>Bulan<input id="bulan" type="month"></label><div id="senarai"></div>
+<div class="kad"><b>📚 Rekod resit</b><div class="grid"><label>Paparan<select id="tempoh"><option value="bulan">Bulanan</option><option value="tahun">Sepanjang tahun</option></select></label><label>Bulan / tahun<input id="bulan" type="month"></label></div><div id="senarai"></div>
 <div class="grid" style="margin-top:10px"><button id="turun">⬇️ Muat turun rekod</button><label class="btn">⬆️ Muat naik rekod<input id="naik" type="file" accept=".json" hidden></label></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -196,8 +196,14 @@ function baharu() {
   $('mesej').textContent = ''; keadaan();
 }
 function senarai() {
-  const s = X.resit.filter(r => r.tarikh.startsWith($('bulan').value)).slice().reverse();
-  $('senarai').innerHTML = '<p>Jumlah diterima: <b>RM ' + rm(s.filter(r => !r.dibatalkan).reduce((a, r) => a + jumlah(r), 0)) + '</b></p><table>' +
+  const setahun = $('tempoh').value === 'tahun';
+  const awalan = $('bulan').value.slice(0, setahun ? 4 : 7);
+  const s = X.resit.filter(r => r.tarikh.startsWith(awalan)).slice().reverse();
+  const kira = senaraiResit => rm(senaraiResit.filter(r => !r.dibatalkan).reduce((a, r) => a + jumlah(r), 0));
+  const nama = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  const ringkasan = !setahun ? '' : '<table>' + nama.map((n, i) => '<tr><td>' + n + '</td><td align="right">RM ' +
+    kira(s.filter(r => Number(r.tarikh.slice(5, 7)) === i + 1)) + '</td></tr>').join('') + '</table><p><b>Senarai resit</b></p>';
+  $('senarai').innerHTML = '<p>Jumlah diterima ' + (setahun ? 'tahun ' + awalan : 'bagi bulan dipilih') + ': <b>RM ' + kira(s) + '</b></p>' + ringkasan + '<table>' +
     s.map(r => '<tr class="' + (r.dibatalkan ? 'batal' : '') + '"><td>' + esc(r.no) + '</td><td>' + esc(r.murid) + '<br>' + esc(r.tahun + ' ' + r.kelas) + '</td><td>RM ' + rm(jumlah(r)) +
       '</td><td><button data-buka="' + esc(r.no) + '">Buka</button> ' + (r.dibatalkan ? '' : '<button data-batal="' + esc(r.no) + '">Batal</button>') + '</td></tr>').join('') + '</table>';
 }
@@ -260,7 +266,7 @@ $('senarai').onclick = e => {
   if (d.batal) { if (!confirm('Batalkan resit ' + r.no + '?')) return; r.dibatalkan = true; tulis(); }
   papar(r); scrollTo(0, 0);
 };
-$('bulan').onchange = senarai;
+$('bulan').onchange = $('tempoh').onchange = senarai;
 $('turun').onclick = () => muatTurun(new Blob([JSON.stringify(X)], { type: 'application/json' }), 'rekod-resit-kafa.json');
 $('naik').onchange = async e => {
   try {

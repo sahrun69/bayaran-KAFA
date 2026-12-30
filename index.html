@@ -7,14 +7,14 @@ h1{margin:0 auto 12px;max-width:560px;text-align:center;font-size:1.3rem;color:#
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.penuh{grid-column:1/-1}
 label{display:block;font-weight:600;font-size:.82rem}
 input,select{display:block;width:100%;margin-top:3px;padding:9px;font:inherit;border:1px solid #b6c2d9;border-radius:8px;background:#fff}
-.item{display:grid;grid-template-columns:2fr 1.2fr 1fr;gap:5px}
+.item{display:grid;grid-template-columns:2fr 1fr 40px;gap:5px}.item button{margin-top:3px;padding:0;background:#b91c1c}#tambah{width:100%;margin-top:8px}
 button,.btn{font:inherit;font-weight:600;padding:10px;border:0;border-radius:9px;background:#1d4ed8;color:#fff;cursor:pointer;text-align:center}
-button:disabled{opacity:.4}fieldset{border:0;padding:0;margin:0;min-width:0}
-#gambar{display:block;width:100%;max-width:560px;margin:0 auto 14px;box-shadow:0 4px 14px #0f172a22}
+button:disabled{opacity:.4}#wasap{background:#15803d}fieldset{border:0;padding:0;margin:0;min-width:0}
+#gambar{display:block;width:100%;max-width:420px;margin:0 auto 14px;box-shadow:0 4px 14px #0f172a22}
 table{width:100%;border-collapse:collapse;font-size:.82rem}td{border-bottom:1px solid #dbe1ec;padding:6px 3px}
 td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 #mesej{color:#b91c1c;margin-top:8px}
-@media print{body{background:#fff;padding:0}body>:not(#gambar){display:none}#gambar{max-width:132mm;margin:0;box-shadow:none}@page{margin:8mm}}
+@media print{body{background:#fff;padding:0}body>:not(#gambar){display:none}#gambar{max-width:110mm;margin:0 auto;box-shadow:none}@page{margin:8mm}}
 </style></head><body>
 <h1>🧾 RESIT BAYARAN KELAS KAFA</h1>
 <div class="kad"><div class="grid">
@@ -26,13 +26,13 @@ td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 <label class="penuh">👦 Nama murid<input id="murid"></label>
 <label>🎓 Tahun<input id="tahun"></label><label>🏷️ Nama kelas<input id="kelas"></label>
 <label class="penuh">👤 Diterima daripada (penjaga)<input id="penjaga"></label>
-<div class="penuh"><b>Perkara, bulan, jumlah (RM)</b><div id="item"></div></div>
+<div class="penuh"><b>Perkara dan jumlah (RM)</b><div id="item"></div><button type="button" id="tambah">➕ Tambah item</button></div>
 <label>💰 Baki tunggakan (RM)<input id="baki" type="number" min="0" step="0.01"></label><label>✍️ Nama penerima<input id="penerima"></label>
 </div></fieldset>
 <div class="grid" style="margin-top:12px">
 <button id="simpan">💾 Simpan resit</button><button id="baru">➕ Resit baharu</button>
 <button id="imej">🖼️ Simpan imej</button><button id="kongsi">📤 Kongsi</button>
-<button id="cetak" class="penuh">🖨️ Cetak</button></div><div id="mesej" role="status"></div></div>
+<button id="cetak">🖨️ Cetak</button><button id="wasap">💬 WhatsApp</button></div><div id="mesej" role="status"></div></div>
 <img id="gambar" alt="Pratonton resit">
 <div class="kad"><b>📚 Rekod resit</b><label>Bulan<input id="bulan" type="month"></label><div id="senarai"></div>
 <div class="grid" style="margin-top:10px"><button id="turun">⬇️ Muat turun rekod</button><label class="btn">⬆️ Muat naik rekod<input id="naik" type="file" accept=".json" hidden></label></div></div>
@@ -42,7 +42,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const KUNCI = 'resitkafa';
 const PERKARA = ['Yuran bulanan', 'Yuran pendaftaran', 'Buku teks dan aktiviti', 'Yuran peperiksaan', 'Lain-lain'];
 const MEDAN = ['tarikh', 'kaedah', 'murid', 'tahun', 'kelas', 'penjaga', 'baki', 'penerima'];
-let X = { sekolah: 'Sekolah Kebangsaan Sungai Petai', alamat: '', resit: [] }, kini = null, fail = null;
+let X = { sekolah: '', alamat: '', resit: [] }, kini = null, fail = null;
 try { const t = localStorage.getItem(KUNCI); if (t) X = JSON.parse(t); }
 catch (e) { $('mesej').textContent = 'Browser ini tidak membenarkan simpanan.'; }
 function tulis() {
@@ -70,52 +70,68 @@ const kanvas = document.createElement('canvas');
 kanvas.width = 874; kanvas.height = 1240;
 
 function borang() {
-  const r = { sekolah: X.sekolah, alamat: X.alamat, no: '', item: PERKARA.map((p, i) => [$('p' + i).value, $('b' + i).value, $('j' + i).value]) };
+  const r = { sekolah: X.sekolah, alamat: X.alamat, no: '', item: [...$('item').children].map(d => { const [p, j] = d.querySelectorAll('input'); return [p.value, '', j.value]; }) };
   MEDAN.forEach(k => r[k] = $(k).value);
   return r;
 }
 function lukis() {
-  const r = kini || borang(), c = kanvas.getContext('2d');
-  const tulisan = (t, x, y, saiz = 22, tebal = false, jajar = 'left', lebar = 800) => {
-    c.font = (tebal ? 'bold ' : '') + saiz + 'px Arial'; c.textAlign = jajar; c.fillText(String(t || ''), x, y, lebar);
+  const r = kini || borang(), W = 800;
+  const item = r.item.filter(x => sen(x[2]));
+  const H = 1120 + item.length * 46;
+  if (kanvas.width !== W) kanvas.width = W;
+  if (kanvas.height !== H) kanvas.height = H;
+  const c = kanvas.getContext('2d');
+  const tulisan = (t, x, y, saiz = 22, tebal = false, jajar = 'left', warna = '#111827', lebar = 704) => {
+    c.font = (tebal ? 'bold ' : '') + saiz + 'px Arial'; c.textAlign = jajar; c.fillStyle = warna; c.fillText(String(t || ''), x, y, lebar);
   };
-  const garis = (y, x = 40, w = 794) => c.fillRect(x, y, w, 1);
-  c.fillStyle = '#fff'; c.fillRect(0, 0, 874, 1240);
-  c.fillStyle = '#1e3a8a'; c.fillRect(0, 0, 874, 190);
-  c.fillStyle = '#f97316'; c.fillRect(0, 190, 874, 8);
+  const kelabu = '#64748b';
+  const garis = y => { c.fillStyle = '#cbd5e1'; for (let x = 48; x < 752; x += 14) c.fillRect(x, y, 8, 2); };
+  const baris = (a, b, y) => { tulisan(a, 48, y, 21, false, 'left', kelabu, 250); tulisan(b || '-', 752, y, 22, true, 'right', '#111827', 430); };
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#1e3a8a'; c.fillRect(0, 0, W, 150);
   logo.forEach((g, i) => {
     if (!g.complete || !g.naturalWidth) return;
-    const x = i ? 734 : 30, s = Math.min(90 / g.naturalWidth, 90 / g.naturalHeight), w = g.naturalWidth * s, h = g.naturalHeight * s;
-    c.fillStyle = '#fff'; c.fillRect(x, 45, 110, 110);
-    c.drawImage(g, x + 55 - w / 2, 100 - h / 2, w, h);
+    const x = i ? 676 : 28, s = Math.min(82 / g.naturalWidth, 82 / g.naturalHeight), w = g.naturalWidth * s, h = g.naturalHeight * s;
+    c.fillStyle = '#fff'; c.fillRect(x, 27, 96, 96);
+    c.drawImage(g, x + 48 - w / 2, 75 - h / 2, w, h);
   });
-  c.fillStyle = '#fff';
-  tulisan(r.sekolah.toUpperCase(), 437, 70, 25, true, 'center', 560);
-  tulisan(r.alamat, 437, 103, 18, false, 'center', 560);
-  tulisan('RESIT RASMI BAYARAN KELAS KAFA', 437, 148, 26, true, 'center', 570);
-  c.fillStyle = '#172033';
-  tulisan('No. Resit: ' + (r.no || '(belum disimpan)'), 40, 245, 23, true);
-  tulisan('Tarikh: ' + r.tarikh.split('-').reverse().join('/'), 834, 245, 23, false, 'right');
-  [['Nama murid', r.murid], ['Tahun / Kelas', (r.tahun + ' ' + r.kelas).toUpperCase()], ['Diterima daripada', r.penjaga], ['Kaedah bayaran', r.kaedah]]
-    .forEach(([a, b], i) => { tulisan(a, 40, 300 + i * 42); tulisan(': ' + b, 260, 300 + i * 42, 22, true, 'left', 570); });
-  c.fillStyle = '#1e3a8a'; c.fillRect(40, 465, 794, 46);
-  c.fillStyle = '#fff';
-  tulisan('Perkara', 55, 496, 21, true); tulisan('Bulan', 470, 496, 21, true); tulisan('RM', 815, 496, 21, true, 'right');
-  c.fillStyle = '#172033';
-  let y = 550;
-  r.item.filter(x => sen(x[2])).forEach(x => {
-    tulisan(x[0], 55, y, 22, false, 'left', 400); tulisan(x[1], 470, y, 22, false, 'left', 220); tulisan(rm(sen(x[2])), 815, y, 22, false, 'right');
-    garis(y + 16); y += 50;
+  tulisan(r.sekolah, 400, 70, 27, true, 'center', '#fff', 520);
+  tulisan(r.alamat, 400, 104, 18, false, 'center', '#dbeafe', 520);
+
+  const [status, warna] = r.dibatalkan ? ['Resit dibatalkan', '#b91c1c'] : r.no ? ['Bayaran diterima', '#15803d'] : ['Draf, belum disimpan', '#b45309'];
+  c.fillStyle = warna; c.beginPath(); c.arc(400, 215, 38, 0, 7); c.fill();
+  tulisan(r.dibatalkan ? '✕' : r.no ? '✓' : '!', 400, 231, 46, true, 'center', '#fff');
+  tulisan(status, 400, 296, 30, true, 'center', warna);
+  tulisan('RM ' + rm(jumlah(r)), 400, 364, 58, true, 'center');
+  tulisan('Bayaran kelas KAFA', 400, 400, 20, false, 'center', kelabu);
+  garis(430);
+
+  const masa = r.masa ? ', ' + new Date(r.masa).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '';
+  baris('No. rujukan', r.no, 478);
+  baris('Tarikh bayaran', r.tarikh.split('-').reverse().join('/'), 524);
+  baris('Kaedah bayaran', r.kaedah, 570);
+  baris('Diterima daripada', r.penjaga, 616);
+  baris('Nama murid', r.murid, 662);
+  baris('Tahun / Kelas', (r.tahun + ' ' + r.kelas).trim().toUpperCase(), 708);
+  if (masa) tulisan('Direkod pada jam ' + masa.slice(2), 752, 735, 16, false, 'right', kelabu);
+  garis(755);
+
+  tulisan('Butiran bayaran', 48, 800, 23, true);
+  let y = 846;
+  item.forEach(x => {
+    tulisan(x[0] || 'Lain-lain', 48, y, 22, false, 'left', '#111827', 520);
+    tulisan(rm(sen(x[2])), 752, y, 22, true, 'right');
+    y += 46;
   });
-  c.fillStyle = '#ffedd5'; c.fillRect(40, 810, 794, 56);
-  c.fillStyle = '#172033';
-  tulisan('JUMLAH DIBAYAR', 55, 847, 25, true); tulisan('RM ' + rm(jumlah(r)), 815, 847, 30, true, 'right');
-  tulisan(perkataan(jumlah(r)), 40, 910, 20, false, 'left', 794);
-  tulisan('Baki tunggakan: RM ' + rm(sen(r.baki)), 40, 950, 21, true);
-  garis(1100, 40, 320);
-  tulisan(r.penerima, 40, 1130, 21, true, 'left', 320); tulisan('Penerima (tandatangan dan cop)', 40, 1158, 17);
-  tulisan('Sila simpan resit ini sebagai bukti bayaran.', 437, 1210, 18, false, 'center');
-  if (r.dibatalkan) { c.fillStyle = '#b91c1ccc'; tulisan('DIBATALKAN', 437, 720, 90, true, 'center'); }
+  c.fillStyle = '#f1f5f9'; c.fillRect(32, y - 18, 736, 124);
+  tulisan('Jumlah dibayar', 48, y + 22, 23, true);
+  tulisan('RM ' + rm(jumlah(r)), 752, y + 22, 28, true, 'right');
+  tulisan(perkataan(jumlah(r)), 48, y + 54, 17, false, 'left', kelabu);
+  tulisan('Baki tunggakan: RM ' + rm(sen(r.baki)), 48, y + 88, 20, true);
+  baris('Diterima oleh', r.penerima, y + 154);
+  garis(y + 184);
+  tulisan('Ini ialah resit cetakan komputer. Tandatangan tidak diperlukan.', 400, y + 225, 17, false, 'center', kelabu);
+  tulisan('Sila simpan resit ini sebagai bukti bayaran.', 400, y + 252, 17, false, 'center', kelabu);
   try {
     $('gambar').src = kanvas.toDataURL('image/png');
     fail = null;
@@ -125,13 +141,13 @@ function lukis() {
 function keadaan() {
   $('borang').disabled = !!kini;
   $('simpan').disabled = !!kini;
-  ['imej', 'kongsi', 'cetak'].forEach(id => $(id).disabled = !kini);
+  ['imej', 'kongsi', 'cetak', 'wasap'].forEach(id => $(id).disabled = !kini);
   lukis(); senarai();
 }
 function papar(r) {
   kini = r;
   MEDAN.forEach(k => $(k).value = r[k]);
-  r.item.forEach((x, i) => { $('p' + i).value = x[0]; $('b' + i).value = x[1]; $('j' + i).value = x[2]; });
+  $('item').innerHTML = ''; r.item.forEach(x => tambahItem(x[0], x[2]));
   $('mesej').textContent = ''; keadaan();
 }
 function baharu() {
@@ -139,7 +155,7 @@ function baharu() {
   const d = new Date();
   ['murid', 'tahun', 'kelas', 'penjaga', 'baki'].forEach(k => $(k).value = '');
   $('tarikh').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  PERKARA.forEach((p, i) => { $('p' + i).value = p; $('b' + i).value = $('j' + i).value = ''; });
+  $('item').innerHTML = ''; PERKARA.forEach(p => tambahItem(p));
   $('mesej').textContent = ''; keadaan();
 }
 function senarai() {
@@ -149,7 +165,16 @@ function senarai() {
       '</td><td><button data-buka="' + esc(r.no) + '">Buka</button> ' + (r.dibatalkan ? '' : '<button data-batal="' + esc(r.no) + '">Batal</button>') + '</td></tr>').join('') + '</table>';
 }
 
-$('item').innerHTML = PERKARA.map((p, i) => '<div class="item"><input id="p' + i + '"><input id="b' + i + '" placeholder="Bulan"><input id="j' + i + '" type="number" min="0" step="0.01" placeholder="RM"></div>').join('');
+function tambahItem(perkara = '', amaun = '') {
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = '<input placeholder="Perkara" aria-label="Perkara"><input type="number" min="0" step="0.01" placeholder="RM" aria-label="Jumlah (RM)"><button type="button" aria-label="Buang item">✕</button>';
+  const [p, j] = d.querySelectorAll('input');
+  p.value = perkara; j.value = amaun;
+  d.querySelector('button').onclick = () => { d.remove(); lukis(); };
+  $('item').appendChild(d);
+}
+$('tambah').onclick = () => { tambahItem(); $('item').lastChild.querySelector('input').focus(); };
 $('sekolah').value = X.sekolah; $('alamat').value = X.alamat;
 ['sekolah', 'alamat'].forEach(k => $(k).oninput = () => { X[k] = $(k).value; tulis(); lukis(); });
 $('borang').oninput = () => lukis();
@@ -158,6 +183,7 @@ $('simpan').onclick = () => {
   if (!r.tarikh || !r.murid.trim() || !jumlah(r) || r.item.some(x => sen(x[2]) < 0)) { $('mesej').textContent = 'Sila isi tarikh, nama murid dan jumlah bayaran yang betul.'; return; }
   const awal = 'KAFA-' + r.tarikh.slice(0, 4) + '-';
   const akhir = Math.max(0, ...X.resit.filter(x => x.no.startsWith(awal)).map(x => Number(x.no.slice(awal.length))));
+  r.masa = Date.now();
   r.no = awal + String(akhir + 1).padStart(4, '0');
   X.resit.push(r);
   if (!tulis()) { X.resit.pop(); return; }
@@ -175,6 +201,24 @@ $('imej').onclick = () => { if (fail) muatTurun(fail, fail.name); };
 $('kongsi').onclick = () => {
   if (fail && navigator.canShare && navigator.canShare({ files: [fail] })) navigator.share({ files: [fail] }).catch(() => {});
   else $('mesej').textContent = 'Kongsi tidak disokong di sini. Tekan Simpan imej, kemudian lampirkan dalam WhatsApp.';
+};
+$('wasap').onclick = () => {
+  const r = kini;
+  const teks = [
+    r.dibatalkan ? '*RESIT DIBATALKAN*' : '*Resit Bayaran Kelas KAFA*',
+    r.sekolah,
+    '',
+    'No. rujukan: ' + r.no,
+    'Tarikh: ' + r.tarikh.split('-').reverse().join('/'),
+    'Nama murid: ' + r.murid,
+    'Tahun / Kelas: ' + (r.tahun + ' ' + r.kelas).trim(),
+    'Kaedah: ' + r.kaedah,
+    '',
+    ...r.item.filter(x => sen(x[2])).map(x => (x[0] || 'Lain-lain') + ': RM ' + rm(sen(x[2]))),
+    '*Jumlah: RM ' + rm(jumlah(r)) + '*',
+    'Baki tunggakan: RM ' + rm(sen(r.baki))
+  ].join('\n');
+  open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
 };
 $('senarai').onclick = e => {
   const d = e.target.dataset, r = X.resit.find(x => x.no === (d.buka || d.batal));

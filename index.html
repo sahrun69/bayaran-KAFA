@@ -20,6 +20,7 @@ td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 <div class="kad"><div class="grid">
 <label class="penuh">🏫 Nama sekolah<input id="sekolah"></label>
 <label class="penuh">📍 Alamat sekolah<input id="alamat"></label>
+<label class="penuh">🎨 Warna resit<select id="warna"><option value="zamrud">Zamrud emas</option><option value="lautan">Biru lautan</option><option value="diraja">Ungu diraja</option><option value="senja">Merah senja</option><option value="klasik">Biru emas</option></select></label>
 </div></div>
 <div class="kad"><fieldset id="borang"><div class="grid">
 <label>📅 Tarikh<input id="tarikh" type="date"></label><label>💳 Kaedah<select id="kaedah"><option>Tunai</option><option>Pindahan bank</option><option>QR</option></select></label>
@@ -31,8 +32,8 @@ td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 </div></fieldset>
 <div class="grid" style="margin-top:12px">
 <button id="simpan">💾 Simpan resit</button><button id="baru">➕ Resit baharu</button>
-<button id="imej">🖼️ Simpan imej</button><button id="kongsi">📤 Kongsi</button>
-<button id="cetak">🖨️ Cetak</button><button id="wasap">💬 WhatsApp</button></div><div id="mesej" role="status"></div></div>
+<button id="imej">🖼️ Simpan imej</button>
+<button id="wasap">💬 WhatsApp</button></div><div id="mesej" role="status"></div></div>
 <img id="gambar" alt="Pratonton resit">
 <div class="kad"><b>📚 Rekod resit</b><label>Bulan<input id="bulan" type="month"></label><div id="senarai"></div>
 <div class="grid" style="margin-top:10px"><button id="turun">⬇️ Muat turun rekod</button><label class="btn">⬆️ Muat naik rekod<input id="naik" type="file" accept=".json" hidden></label></div></div>
@@ -40,6 +41,13 @@ td button{padding:4px 8px}.batal{text-decoration:line-through;color:#b91c1c}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KUNCI = 'resitkafa';
+const TEMA = {
+  zamrud: ['#064e3b', '#047857', '#fbbf24', '#ecfdf5'],
+  lautan: ['#0c4a6e', '#0e7490', '#67e8f9', '#ecfeff'],
+  diraja: ['#312e81', '#6d28d9', '#fbbf24', '#f5f3ff'],
+  senja: ['#881337', '#c2410c', '#fcd34d', '#fff7ed'],
+  klasik: ['#0b1f4d', '#1d4ed8', '#f59e0b', '#eff6ff']
+};
 const PERKARA = ['Yuran bulanan', 'Yuran pendaftaran', 'Buku teks dan aktiviti', 'Yuran peperiksaan', 'Lain-lain'];
 const MEDAN = ['tarikh', 'kaedah', 'murid', 'tahun', 'kelas', 'penjaga', 'baki', 'penerima'];
 let X = { sekolah: '', alamat: '', resit: [] }, kini = null, fail = null;
@@ -74,6 +82,23 @@ function borang() {
   MEDAN.forEach(k => r[k] = $(k).value);
   return r;
 }
+function potong(g) {
+  const W = g.naturalWidth, H = g.naturalHeight;
+  try {
+    const t = document.createElement('canvas'); t.width = W; t.height = H;
+    const c = t.getContext('2d'); c.drawImage(g, 0, 0);
+    const d = c.getImageData(0, 0, W, H).data;
+    let x1 = W, y1 = H, x2 = -1, y2 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (d[i + 3] > 20 && (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245)) {
+        x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y);
+      }
+    }
+    if (x2 >= 0) return [x1, y1, x2 - x1 + 1, y2 - y1 + 1];
+  } catch (e) {}
+  return [0, 0, W, H];
+}
 function lukis() {
   const r = kini || borang(), W = 800;
   const item = r.item.filter(x => sen(x[2]));
@@ -88,9 +113,19 @@ function lukis() {
   const garis = y => { c.fillStyle = '#cbd5e1'; for (let x = 48; x < 752; x += 14) c.fillRect(x, y, 8, 2); };
   const baris = (a, b, y) => { tulisan(a, 48, y, 21, false, 'left', kelabu, 250); tulisan(b || '-', 752, y, 22, true, 'right', '#111827', 430); };
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#1e3a8a'; c.fillRect(0, 0, W, 150);
-  tulisan(r.sekolah, 400, 70, 27, true, 'center', '#fff', 720);
-  tulisan(r.alamat, 400, 104, 18, false, 'center', '#dbeafe', 720);
+  const [gelap, cerah, emas, lembut] = TEMA[$('warna').value] || TEMA.zamrud;
+  const gradasi = c.createLinearGradient(0, 0, W, 170);
+  gradasi.addColorStop(0, gelap); gradasi.addColorStop(1, cerah);
+  const bentuk = turun => {
+    c.beginPath(); c.rect(0, 0, W, 150 + turun);
+  };
+  c.fillStyle = emas; bentuk(8); c.fill();
+  c.save(); bentuk(0); c.fillStyle = gradasi; c.fill(); c.clip();
+  c.fillStyle = '#ffffff1a';
+  [[40, 10, 110], [120, -20, 70], [760, 130, 120], [690, 170, 70]].forEach(([x, y, j]) => { c.beginPath(); c.arc(x, y, j, 0, 7); c.fill(); });
+  c.restore();
+  tulisan(r.sekolah, 400, 66, 27, true, 'center', '#fff', 720);
+  tulisan(r.alamat, 400, 100, 18, false, 'center', '#fff', 720);
 
   const [status, warna] = r.dibatalkan ? ['Resit dibatalkan', '#b91c1c'] : r.no ? ['Bayaran diterima', '#15803d'] : ['Draf, belum disimpan', '#b45309'];
   c.fillStyle = warna; c.beginPath(); c.arc(400, 215, 38, 0, 7); c.fill();
@@ -110,27 +145,28 @@ function lukis() {
   if (masa) tulisan('Direkod pada jam ' + masa.slice(2), 752, 735, 16, false, 'right', kelabu);
   garis(755);
 
-  tulisan('Butiran bayaran', 48, 800, 23, true);
+  tulisan('Butiran bayaran', 48, 800, 23, true, 'left', gelap);
   let y = 846;
   item.forEach(x => {
     tulisan(x[0] || 'Lain-lain', 48, y, 22, false, 'left', '#111827', 520);
     tulisan(rm(sen(x[2])), 752, y, 22, true, 'right');
     y += 46;
   });
-  c.fillStyle = '#f1f5f9'; c.fillRect(32, y - 18, 736, 124);
+  c.fillStyle = lembut; c.fillRect(32, y - 18, 736, 124);
   tulisan('Jumlah dibayar', 48, y + 22, 23, true);
   tulisan('RM ' + rm(jumlah(r)), 752, y + 22, 28, true, 'right');
   tulisan(perkataan(jumlah(r)), 48, y + 54, 17, false, 'left', kelabu);
-  tulisan('Baki tunggakan: RM ' + rm(sen(r.baki)), 48, y + 88, 20, true);
+  tulisan('Baki tunggakan: RM ' + rm(sen(r.baki)), 48, y + 88, 20, true, 'left', '#dc2626');
   baris('Diterima oleh', r.penerima, y + 154);
   garis(y + 184);
   tulisan('Ini ialah resit cetakan komputer. Tandatangan tidak diperlukan.', 400, y + 225, 17, false, 'center', kelabu);
   tulisan('Sila simpan resit ini sebagai bukti bayaran.', 400, y + 252, 17, false, 'center', kelabu);
   const g = logo[0];
   if (g.complete && g.naturalWidth) {
-    const k = Math.min(520 / g.naturalWidth, 520 / g.naturalHeight), w = g.naturalWidth * k, h = g.naturalHeight * k;
+    const [sx, sy, sw, sh] = g.kotak || (g.kotak = potong(g));
+    const k = 520 / Math.max(sw, sh), w = sw * k, h = sh * k;
     c.globalAlpha = 0.1;
-    c.drawImage(g, 400 - w / 2, (H - h) / 2, w, h);
+    c.drawImage(g, sx, sy, sw, sh, (W - w) / 2, (H - h) / 2, w, h);
     c.globalAlpha = 1;
   }
   try {
@@ -142,7 +178,7 @@ function lukis() {
 function keadaan() {
   $('borang').disabled = !!kini;
   $('simpan').disabled = !!kini;
-  ['imej', 'kongsi', 'cetak', 'wasap'].forEach(id => $(id).disabled = !kini);
+  ['imej', 'wasap'].forEach(id => $(id).disabled = !kini);
   lukis(); senarai();
 }
 function papar(r) {
@@ -177,6 +213,8 @@ function tambahItem(perkara = '', amaun = '') {
 }
 $('tambah').onclick = () => { tambahItem(); $('item').lastChild.querySelector('input').focus(); };
 $('sekolah').value = X.sekolah; $('alamat').value = X.alamat;
+$('warna').value = TEMA[X.warna] ? X.warna : 'zamrud';
+$('warna').onchange = () => { X.warna = $('warna').value; tulis(); lukis(); };
 ['sekolah', 'alamat'].forEach(k => $(k).oninput = () => { X[k] = $(k).value; tulis(); lukis(); });
 $('borang').oninput = () => lukis();
 $('simpan').onclick = () => {
@@ -192,17 +230,12 @@ $('simpan').onclick = () => {
   papar(r); $('mesej').textContent = 'Resit ' + r.no + ' disimpan.';
 };
 $('baru').onclick = baharu;
-$('cetak').onclick = () => print();
 function muatTurun(blob, nama) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = nama;
   document.body.appendChild(a); a.click(); a.remove();
 }
 $('imej').onclick = () => { if (fail) muatTurun(fail, fail.name); };
-$('kongsi').onclick = () => {
-  if (fail && navigator.canShare && navigator.canShare({ files: [fail] })) navigator.share({ files: [fail] }).catch(() => {});
-  else $('mesej').textContent = 'Kongsi tidak disokong di sini. Tekan Simpan imej, kemudian lampirkan dalam WhatsApp.';
-};
 $('wasap').onclick = () => {
   const r = kini;
   const teks = [
@@ -234,7 +267,7 @@ $('naik').onchange = async e => {
     const b = JSON.parse(await e.target.files[0].text());
     if (!Array.isArray(b.resit) || !b.resit.every(r => r.no && r.tarikh && Array.isArray(r.item))) throw 0;
     if (!confirm('Rekod dalam fail ini akan menggantikan semua resit sedia ada. Teruskan?')) return;
-    X = b; tulis(); $('sekolah').value = X.sekolah; $('alamat').value = X.alamat; baharu();
+    X = b; tulis(); $('sekolah').value = X.sekolah; $('alamat').value = X.alamat; $('warna').value = TEMA[X.warna] ? X.warna : 'zamrud'; baharu();
   } catch (err) { $('mesej').textContent = 'Fail rekod tidak sah.'; }
   e.target.value = '';
 };
